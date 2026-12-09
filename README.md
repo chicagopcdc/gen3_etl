@@ -54,21 +54,21 @@ The script requires a subcommand argument:
 
 ### load via AWS EMR
 Load following files to an S3 bucket (s3://gen3-etl-smoke-test-973342646972/smoke/ in the playground aws account has been used for testing):
-    - credentials.json (API key)
-    - bootstrap.sh
-    ```
-    #!/bin/bash
-    set -e
-    python3 -m venv /home/hadoop/etl_venv
-    source /home/hadoop/etl_venv/bin/activate
-    # pyspark must be installed in the venv so the step driver and YARN executors
-    # can both import it. Use the same major.minor as the EMR runtime (3.5.x on EMR 7.x).
-    pip install gen3==4.5.0 python-dotenv "urllib3<2" requests "elasticsearch==7.10.0" "numpy<2" requests-aws4auth boto3 pyspark==3.5.0
-    ```
-    - etl.py
-    - transform.py
-    - load.py
-    - spark_utils.py
+  - credentials.json (API key)
+  - bootstrap.sh
+  ```
+  #!/bin/bash
+  set -e
+  python3 -m venv /home/hadoop/etl_venv
+  source /home/hadoop/etl_venv/bin/activate
+  # pyspark must be installed in the venv so the step driver and YARN executors
+  # can both import it. Use the same major.minor as the EMR runtime (3.5.x on EMR 7.x).
+  pip install gen3==4.5.0 python-dotenv "urllib3<2" requests "elasticsearch==7.10.0" "numpy<2" requests-aws4auth boto3 pyspark==3.5.0
+  ```
+  - etl.py
+  - transform.py
+  - load.py
+  - spark_utils.py
 
 Create a secret in secrets manager: 
 ```
@@ -79,7 +79,7 @@ aws secretsmanager create-secret \
   --profile luca_dev --region us-east-1
 ```
 
-2 — Grant EMR_EC2_DefaultRole permission to read it
+2 - Grant EMR_EC2_DefaultRole permission to read it
 ```
 aws iam put-role-policy \
   --role-name EMR_EC2_DefaultRole \
