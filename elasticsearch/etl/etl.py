@@ -11,7 +11,14 @@ from dotenv import load_dotenv
 from spark_utils import get_spark_session
 from transform import generate_subject_json
 from transform import generate_es_index_mapping
-from load import load_es_data, load_es_array_config, switch_alias, ARRAY_CONFIG_ALIAS_SUFFIX, mapping_file
+from load import (
+    load_es_data,
+    load_es_array_config,
+    switch_alias,
+    MAPPING_FILE,
+    ARRAY_CONFIG_ALIAS_SUFFIX,
+    ARRAY_CONFIG_DOC_ID_DEFAULT
+)
 
 
 # set up logging
@@ -80,6 +87,9 @@ es_aws_region: str = os.environ.get('ES_AWS_REGION', '')
 
 # Elasticsearch index name
 index_name: str = os.environ.get('INDEX_NAME', 'pcdc_20220808')
+
+# Elasticsearch array config doc id (for guppy)
+array_config_doc_id: str = os.environ.get('ARRAY_CONFIG_DOC_ID', ARRAY_CONFIG_DOC_ID_DEFAULT)
 
 # Elasticsearch parameters for bulk/batch api
 es_bulk_batch_size: int = int(os.environ.get('ES_BULK_BATCH_SIZE', 1000))
@@ -215,10 +225,10 @@ def extract() -> dict[str, any]:
 
 def transform(data: dict[str, any]) -> list[dict[str, any]]:
     """ Transform specified data extracted from gen3 data portal (graphdb) to json """
-    logger.info('Generating Elasticsearch index mapping file %s', mapping_file)
+    logger.info('Generating Elasticsearch index mapping file %s', MAPPING_FILE)
     es_mapping: dict[str, any] = generate_es_index_mapping()
-    os.makedirs(os.path.dirname(mapping_file) or '.', exist_ok=True)
-    with open(mapping_file, 'w', encoding='utf-8') as mapping_f:
+    os.makedirs(os.path.dirname(MAPPING_FILE) or '.', exist_ok=True)
+    with open(MAPPING_FILE, 'w', encoding='utf-8') as mapping_f:
         json.dump(es_mapping, mapping_f)
     return generate_subject_json(data, node_types)
 
@@ -236,7 +246,7 @@ def load_data(data: dict[str, any]) -> None:
 
 def load_array_config() -> None:
     """ Load gen3 data portal Elasticsearch array config index with array fields """
-    load_es_array_config(es_port, index_name, es_host, es_scheme, es_aws_region)
+    load_es_array_config(es_port, index_name, es_host, es_scheme, es_aws_region, array_config_doc_id)
 
 
 if len(sys.argv) > 1:

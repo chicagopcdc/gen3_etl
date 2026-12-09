@@ -18,7 +18,8 @@ ES_TIMEOUT_DEFAULT: int = 60
 ES_INDEX_MAPPING_TOTAL_FIELDS_LIMIT: int = 2000
 ARRAY_CONFIG_ALIAS_SUFFIX: str = '-array-config'
 MAPPING_FILE_DEFAULT: str = os.path.join(os.path.dirname(__file__), '..', 'files', 'nested_mapping.json')
-mapping_file: str = os.environ.get('MAPPING_FILE', MAPPING_FILE_DEFAULT)
+MAPPING_FILE: str = os.environ.get('MAPPING_FILE', MAPPING_FILE_DEFAULT)
+ARRAY_CONFIG_DOC_ID_DEFAULT: str = 'pcdc'
 
 logger: logging.Logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -90,7 +91,7 @@ def switch_alias(es_port: int, alias: str, old_index: str, new_index: str, es_ho
         logger.error(nferr)
 
 
-def load_es_array_config_index(es_instance: Elasticsearch, index_name: str) -> None:
+def load_es_array_config_index(es_instance: Elasticsearch, index_name: str, array_config_doc_id: str) -> None:
     """ Load Elasticsearch array config index for specified index_name => '{index_name}-array-config' """
     logger.info('Loading ES array config index %s', index_name)
     mapping: dict[str, any] = {
@@ -150,7 +151,7 @@ def load_es_array_config_index(es_instance: Elasticsearch, index_name: str) -> N
         logger.info('Index "%s" already exists — deleting before recreating', index)
         es_instance.indices.delete(index=index)
     es_instance.indices.create(index=index, body=request_body, include_type_name=False)
-    es_instance.index(index, id=index, body=doc)
+    es_instance.index(index, id=array_config_doc_id, body=doc)
     logger.info('Loaded ES array config index')
 
 
@@ -218,7 +219,7 @@ def try_bulk(
             time.sleep(es_bulk_retry_delay)
 
 
-def load_es_data_index(
+def load_es_data_index( # pylint: disable=too-many-positional-arguments
     es_instance: Elasticsearch,
     data: list,
     index_name: str,
@@ -239,7 +240,7 @@ def load_es_data_index(
     logger.info('Loading ES data index %s', index_name)
     # load field mapping
     mapping: dict[str, any]
-    with open(mapping_file, encoding='utf-8') as mapping_f:
+    with open(MAPPING_FILE, encoding='utf-8') as mapping_f:
         mapping = json.load(mapping_f)
 
     # data to be loaded
@@ -303,7 +304,7 @@ def load_es_data_index(
     logger.info('Loaded %d records into index "%s"', len(docs), index_name)
 
 
-def load_es_data(
+def load_es_data( # pylint: disable=too-many-positional-arguments
     data: list,
     es_port: int,
     index_name: str,
@@ -336,7 +337,14 @@ def load_es_data(
     )
 
 
-def load_es_array_config(es_port: int, index_name: str, es_host: str = 'localhost', es_scheme: str = 'http', es_aws_region: str = '') -> None:
+def load_es_array_config(
+    es_port: int,
+    index_name: str,
+    es_host: str = 'localhost',
+    es_scheme: str = 'http',
+    es_aws_region: str = '',
+    array_config_doc_id: str = ARRAY_CONFIG_DOC_ID_DEFAULT
+) -> None:
     """ Load Elasticsearch data and array config indexes for specified json data set, ES host/port and index name """
     es_instance: Elasticsearch = get_es(es_port, es_host, es_scheme=es_scheme, es_aws_region=es_aws_region)
-    load_es_array_config_index(es_instance, index_name)
+    load_es_array_config_index(es_instance, index_name, array_config_doc_id)
