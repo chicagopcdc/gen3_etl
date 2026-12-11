@@ -6,6 +6,7 @@ import sys
 import json
 import logging
 import os
+import requests
 
 from dotenv import load_dotenv
 from spark_utils import get_spark_session
@@ -139,6 +140,12 @@ def _extract_node(item: dict[str, any]) -> dict[str, any]:
                 'json'
             )
             if 'error' in export_results and export_results['error']:
+                if export_results['error'] == 'service failure - try again later':
+                    response: requests.Response = requests.Response()
+                    response.status_code = 502
+                    response.reason = export_results['error']
+                    response._content = export_results
+                    raise requests.exceptions.HTTPError(export_results['error'], response=response)
                 raise RuntimeError(export_results['error'])
             if 'data' not in export_results:
                 # Gen3 returns {'message': 'dictionary does not have node with type X'}
@@ -160,11 +167,10 @@ def _extract_node(item: dict[str, any]) -> dict[str, any]:
             # (PermissionError, ValueError, FileNotFoundError, …) are re-raised
             # immediately so Spark doesn't waste minutes sleeping before an
             # outcome that will never change.
-            import requests as _requests
             retryable = (
-                _requests.exceptions.ConnectionError,
-                _requests.exceptions.Timeout,
-                _requests.exceptions.HTTPError,
+                requests.exceptions.ConnectionError,
+                requests.exceptions.Timeout,
+                requests.exceptions.HTTPError,
                 OSError,  # covers socket-level timeouts surfaced as OSError
             )
             if not isinstance(err, retryable):
