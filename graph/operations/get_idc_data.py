@@ -436,7 +436,9 @@ def main():
     Standalone entry point
     """
     local_data_file_path: str = './idc_index_data.json'
-    if not _CONFIG.get('USE_SAVED_SOURCE_DATA_FILE', True) or not os.path.exists(local_data_file_path):
+    # values read from the .env config file are strings, so 'False' must be parsed rather than tested for truth
+    use_saved_file: bool = str(_CONFIG.get('USE_SAVED_SOURCE_DATA_FILE', True)).lower() in ('true', '1')
+    if not use_saved_file or not os.path.exists(local_data_file_path):
         local_data_file_path_last: str = './idc_index_data_last.json'
         if os.path.exists(local_data_file_path):
             if os.path.exists(local_data_file_path_last):
