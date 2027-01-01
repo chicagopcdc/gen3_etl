@@ -495,7 +495,7 @@ def remove_records(record_remover: PortalRecordRemover, logger: PortalRecordRemo
 
         source_ids_to_remove: list = (
             tsv_source_ids_to_remove
-                if len(tsv_source_ids_to_remove) > 0
+                if delete_only_if_in_tsv_source
                 else [r[record_remover.portal_source_record_id_field] for r in records]
         )
 
